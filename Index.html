@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>易經塔羅 · 六十四卦</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="易經塔羅">
+<meta name="theme-color" content="#F7F4EB">
+<link id="manifest-link" rel="manifest">
+<link id="apple-icon" rel="apple-touch-icon">
+<style>
+:root{--bg:#F7F4EB;--card:#FCFBF7;--ink:#2C2A29;--muted:#6E6A63;--gold:#C5A869;--red:#B83B2A;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;padding:16px 16px 32px;background:var(--bg);color:var(--ink);font-family:"Noto Serif TC","Songti TC",serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+header{text-align:center;margin:10px 0 16px;}
+header h1{font-size:1.6rem;letter-spacing:0.2em;margin:0;}
+header p{font-size:0.85rem;color:var(--muted);margin:4px 0 0;}
+.controls{width:100%;max-width:500px;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:14px;margin-bottom:18px;}
+.controls input{width:100%;padding:10px;border:1px solid #D8CFC0;border-radius:8px;background:#FFFDF9;font-family:inherit;font-size:0.95rem;margin-bottom:10px;}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;}
+.tab-btn{padding:8px 2px;border:1px solid #D8CFC0;background:#FFFDF9;border-radius:8px;font-family:inherit;font-size:0.8rem;color:var(--muted);cursor:pointer;}
+.tab-btn.active{background:var(--ink);color:#FFF;border-color:var(--ink);font-weight:bold;}
+.draw-btn{width:100%;padding:12px;background:var(--red);color:#FFF;border:none;border-radius:10px;font-family:inherit;font-size:1.05rem;font-weight:bold;letter-spacing:0.15em;cursor:pointer;}
+.stage{width:100%;max-width:780px;display:flex;flex-wrap:wrap;justify-content:center;gap:18px;margin-bottom:20px;}
+.slot{display:flex;flex-direction:column;align-items:center;}
+.slot-lbl{font-size:0.85rem;font-weight:bold;color:var(--muted);margin-bottom:8px;}
+.card{width:226px;height:316px;background:var(--card);border-radius:14px;padding:10px;box-shadow:0 8px 20px rgba(0,0,0,0.12);}
+.card-in{border:1.5px solid var(--gold);border-radius:8px;height:100%;padding:10px 6px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;}
+.top-box,.bot-box{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;}
+.bot-box{transform:rotate(180deg);}
+.title{font-size:1.22rem;font-weight:bold;letter-spacing:0.1em;margin:0 0 4px;}
+.seal{border:1.5px solid var(--red);color:var(--red);font-size:0.68rem;font-weight:bold;line-height:1.05;padding:2px 3px;border-radius:2px;margin-bottom:4px;writing-mode:vertical-rl;}
+.motto{font-size:0.7rem;margin:0;white-space:nowrap;}
+.hex-box{display:flex;flex-direction:column;gap:6px;width:96px;margin:4px 0;}
+.yao{height:7px;width:100%;display:flex;justify-content:space-between;}
+.yang{width:100%;height:100%;border-radius:2px;}
+.yin{width:44%;height:100%;border-radius:2px;}
+.badge{margin-top:6px;font-size:0.75rem;color:var(--red);background:rgba(184,59,42,0.08);padding:2px 8px;border-radius:10px;}
+.panel{width:100%;max-width:540px;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:16px;margin-bottom:20px;}
+.sec h3{font-size:0.95rem;color:var(--red);margin:0 0 8px;}
+.sec p{font-size:0.88rem;line-height:1.65;margin:0;}
+.copy-btn{width:100%;padding:9px;border:1px solid var(--gold);background:#FFFDF9;border-radius:8px;font-family:inherit;font-size:0.85rem;margin-top:12px;cursor:pointer;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(44,42,41,0.92);color:#FFF;padding:8px 18px;border-radius:20px;font-size:0.85rem;opacity:0;transition:opacity 0.3s;pointer-events:none;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<header><h1>易經塔羅</h1><p>陰陽正逆・五行象數占卜</p></header>
+<div class="controls">
+<input type="text" id="q-in" placeholder="默念並輸入占卜問題（可留空）">
+<div class="tabs">
+<button class="tab-btn active" data-m="single">每日單張</button>
+<button class="tab-btn" data-m="event">三張事件</button>
+<button class="tab-btn" data-m="choice">二擇一陣</button>
+<button class="tab-btn" data-m="lost">卜失物</button>
+</div>
+<button class="draw-btn" id="draw-btn">靜心洗牌抽卦</button>
+</div>
+<div class="stage" id="stage"></div>
+<div id="result-box" style="width:100%;max-width:540px;display:none;"></div>
+<div class="toast" id="toast">已複製到剪貼簿</div>
+<script>
+const TRI={
+qian:{n:"乾",w:"剛健開創、主導權力",c:"#C5A059",b:"111",d:"西北方",e:"高處、櫃頂、金屬製品旁、書房、圓形或貴重物品附近"},
+dui:{n:"兌",w:"喜悅溝通、口才交流",c:"#C5A059",b:"110",d:"正西方",e:"缺口處、水邊、廚房洗手台、化妝台、白色或金屬容器內"},
+li:{n:"離",w:"光明熱情、展現才華",c:"#B84233",b:"101",d:"正南方",e:"光亮處、電器旁、電視/電腦附近、紅色物品、書架或窗邊"},
+zhen:{n:"震",w:"行動突破、突發變動",c:"#5A8266",b:"100",d:"正東方",e:"動處、玄關門口、木製傢俱、音響/會發聲的物品、走廊邊"},
+xun:{n:"巽",c:"#5A8266",w:"柔順滲透、靈活應變",b:"011",d:"東南方",e:"縫隙中、床底/沙發底、通風處、窗簾後、衣物堆或袋子裡"},
+kan:{n:"坎",c:"#436885",w:"險阻考驗、冷靜深思",b:"010",d:"正北方",e:"潮濕處、浴室/廁所、飲水機旁、黑色/深藍色物件、低窪處"},
+gen:{n:"艮",c:"#B5813E",w:"穩重停止、沉澱守成",b:"001",d:"東北方",e:"角落裡、牆角、樓梯間、桌子底下、堆積雜物的盒子或櫃子內"},
+kun:{n:"坤",c:"#B5813E",w:"包容承載、順勢配合",b:"000",d:"西南方",e:"低處、地面上、布料/床單/地毯下、儲物室、方形或陶瓷器皿旁"}
+};
+const RAW=`乾為天|qian|qian|大吉|剛健自強，飛龍在天，切忌驕滿|1|戒驕|亢龍有悔，剛愎自用，宜守謙卑
+坤為地|kun|kun|大吉|厚德載物，柔順包容，順勢而行|2|戒柔|過度被動，優柔寡斷，切忌盲從
+水雷屯|kan|zhen|先難|萬事起頭，紮根蓄力，切忌急躁|4
+山水蒙|gen|kan|平|迷霧未開，虛心求教，切忌盲從|3
+水天需|kan|qian|中吉|時機未到，耐心守候，靜待東風|6
+天水訟|qian|kan|凶|口舌爭執，退讓和解，莫硬碰硬|5
+地水師|kun|kan|平|面臨硬仗，嚴明紀律，團結必勝|8
+水地比|kan|kun|吉|貴人相助，主動結盟，親密合作|7
+風天小畜|xun|qian|小吉|力量尚微，默默累積，以柔制剛|10
+天澤履|qian|dui|平|如履薄冰，謹慎有禮，化險為夷|9
+地天泰|kun|qian|大吉|天地交融，萬事亨通，把握良機|12
+天地否|qian|kun|凶|閉塞不通，低調自保，靜待轉機|11
+天火同人|qian|li|吉|志同道合，群策群力，合作必成|14
+火天大有|li|qian|大吉|日麗中天，豐收富足，樂善好施|13
+地山謙|kun|gen|大吉|謙虛低調，以退為進，得道多助|16
+雷地豫|zhen|kun|中吉|順勢啟動，愉悅順暢，莫貪逸樂|15
+澤雷隨|dui|zhen|中吉|放下執念，隨遇而安，順應時勢|18
+山風蠱|gen|xun|先凶|積弊已深，果斷整頓，破舊立新|17
+地澤臨|kun|dui|吉|運勢上升，主動出擊，大展鴻圖|20
+風地觀|xun|kun|平|靜觀其變，多看少動，審視全局|19
+火雷噬嗑|li|zhen|平|遇阻必除，果斷決策，直擊痛點|22
+山火賁|gen|li|小吉|注重包裝，提升美感，切忌浮誇|21
+山地剝|gen|kun|大凶|運勢下滑，及時止損，靜待時機|24
+地雷復|kun|zhen|吉|一陽來復，低谷已過，重新出發|23
+天雷無妄|qian|zhen|平|順應天命，動機純正，莫存僥倖|26
+山天大畜|gen|qian|大吉|實力雄厚，儲備能量，蓄勢待發|25
+山雷頤|gen|zhen|中吉|禍從口出，謹言慎行，注重養生|27|戒貪|貪慾過度，口舌生非，身心失調
+澤風大過|dui|xun|凶|壓力超載，非常手段，方能突圍|28|過載|棟樑傾折，力不從心，及時卸責
+坎為水|kan|kan|大凶|重重險阻，保持冷靜，堅守誠信|29|深陷|深陷泥淖，恐懼迷失，切忌慌亂
+離為火|li|li|中吉|熱情發光，選對目標，持之以恆|30|燥烈|情緒暴躁，三分鐘熱，外強中乾
+澤山咸|dui|gen|大吉|心靈相通，真誠溝通，良緣可期|32
+雷風恆|zhen|xun|吉|細水長流，堅守初心，切忌動搖|31
+天山遁|qian|gen|平|局勢不利，以退為進，及時抽身|34
+雷天大壯|zhen|qian|中吉|氣勢如虹，實力強大，切忌衝動|33
+火地晉|li|kun|大吉|步步高升，才華洋溢，大膽展現|36
+地火明夷|kun|li|凶|環境險惡，隱藏鋒芒，低調自保|35
+風火家人|xun|li|吉|家庭和睦，安頓內部，穩固根基|38
+火澤睽|li|dui|凶|意見不合，求同存異，宜辦小事|37
+水山蹇|kan|gen|凶|寸步難行，停下反思，尋求外援|40
+雷水解|zhen|kan|吉|冰雪消融，危機解除，迅速整頓|39
+山澤損|gen|dui|先損|捨得之道，眼前付出，長遠回報|42
+風雷益|xun|zhen|大吉|如虎添翼，順風順水，積極擴張|41
+澤天夬|dui|qian|平|當機立斷，清除積弊，切忌蠻幹|44
+天風姤|qian|xun|凶|不期而遇，小心誘惑，防範小人|43
+澤地萃|dui|kun|吉|人才聚集，資源匯流，團隊合作|46
+地風升|kun|xun|大吉|樹木破土，穩步上升，累積見效|45
+澤水困|dui|kan|大凶|窮困潦倒，堅守信念，行動破局|48
+水風井|kan|xun|中吉|深耕專業，提升價值，自有貴人|47
+澤火革|dui|li|吉|時機成熟，脫胎換骨，徹底變革|50
+火風鼎|li|xun|大吉|鼎新立業，地位穩固，開創新局|49
+震為雷|zhen|zhen|平|驚雷震動，有驚無險，保持鎮定|52
+艮為山|gen|gen|平|適可而止，放下執念，靜心修養|51
+風山漸|xun|gen|吉|鴻雁漸進，循序漸進，按部就班|54
+雷澤歸妹|zhen|dui|凶|感情用事，衝動決定，易招後悔|53
+雷火豐|zhen|li|中吉|盛大豐盈，事業巔峰，居安思危|56
+火山旅|li|gen|小凶|羈旅漂泊，變動不定，低調安分|55
+巽為風|xun|xun|小吉|無孔不入，柔順滲透，善用溝通|58
+兌為澤|dui|dui|吉|喜悅溝通，口才生財，慎言防禍|57
+風水渙|xun|kan|平|消除隔閡，重整團隊，先散後聚|60
+水澤節|kan|dui|中吉|節制有度，量入為出，過猶不及|59
+風澤中孚|xun|dui|大吉|誠信感化，心靈相通，無往不利|61|猜疑|猜忌多疑，言行不一，難獲信任
+雷山小過|zhen|gen|小凶|小事可為，低調行事，莫圖大業|62|越界|過度越界，好高騖遠，細節出錯
+水火既濟|kan|li|先吉|大功告成，守成防微，物極必反|64
+火水未濟|li|kan|先凶|尚未完成，充滿希望，辨別方向|63`;
+const GUA=[null,...RAW.split("\n").map(r=>r.split("|"))];
+let mode="single",record="";
+document.querySelectorAll(".tab-btn").forEach(b=>b.onclick=()=>{
+document.querySelectorAll(".tab-btn").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");mode=b.dataset.m;
+});
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt)e.textContent=txt;return e;}
+function buildCard(id,rev,lbl){
+const g=GUA.at(id),up=TRI[g.at(1)],dn=TRI[g.at(2)];
+const rId=Number(g.at(5)),rG=rId===id?g:GUA.at(rId);
+const rName=rG.at(0),rSeal=rId===id?g.at(6):rG.at(3),rMotto=rId===id?g.at(7):rG.at(4);
+const slot=el("div","slot");slot.appendChild(el("div","slot-lbl",lbl));
+const card=el("div","card");if(rev)card.style.transform="rotate(180deg)";
+const cin=el("div","card-in");
+const top=el("div","top-box");top.append(el("div","title",g.at(0)),el("div","seal",g.at(3)),el("div","motto",g.at(4)));
+const hex=el("div","hex-box");
+[up,dn].forEach(t=>{for(let i=2;i>=0;i--){const row=el("div","yao");if(t.b.charAt(i)==="1"){const y=el("div","yang");y.style.background=t.c;row.appendChild(y);}else{const y1=el("div","yin"),y2=el("div","yin");y1.style.background=y2.style.background=t.c;row.append(y1,y2);}hex.appendChild(row);}});
+const bot=el("div","bot-box");bot.append(el("div","title",rName),el("div","seal",rSeal),el("div","motto",rMotto));
+cin.append(top,hex,bot);card.appendChild(cin);slot.appendChild(card);
+slot.appendChild(el("div","badge",rev?(rId===id?"逆位（陰面狀態）":"逆位轉化 ➔ "+rName):"正位（陽面顯象）"));
+return slot;
+}
+function getEff(id,rev){
+const g=GUA.at(id);
+if(!rev)return{n:g.at(0),up:TRI[g.at(1)],dn:TRI[g.at(2)],s:g.at(3),m:g.at(4)};
+const rId=Number(g.at(5));
+if(rId===id)return{n:g.at(0)+"（逆位）",up:TRI[g.at(1)],dn:TRI[g.at(2)],s:g.at(6),m:g.at(7)};
+const rG=GUA.at(rId);
+return{n:rG.at(0)+"（由"+g.at(0)+"逆位轉化）",up:TRI[rG.at(1)],dn:TRI[rG.at(2)],s:rG.at(3),m:rG.at(4)};
+}
+function descGua(g){
+const tone=g.s.includes("吉")?"整體局勢向好，利於推進。":g.s.includes("凶")?"目前阻力較大，宜守不宜攻。":"局勢處於動態平衡，關鍵在於你的應對態度。";
+return "內在基礎為「"+g.dn.n+"」（"+g.dn.w+"），外在環境為「"+g.up.n+"」（"+g.up.w+"）。"+g.m+"——"+tone;
+}
+document.getElementById("draw-btn").onclick=()=>{
+if(navigator.vibrate)navigator.vibrate(35);
+const cnt=(mode==="event"||mode==="choice")?3:1;
+const lbls=mode==="event"?["起因／現狀","過程／關鍵","結果／趨勢"]:mode==="choice"?["核心現況","選擇 A 發展","選擇 B 發展"]:mode==="lost"?["失物定位卦"]:["當下啟示"];
+const pool=Array.from({length:64},(_,i)=>i+1).sort(()=>Math.random()-0.5);
+const drawn=pool.slice(0,cnt).map(id=>({id,rev:Math.random()<0.5}));
+const stage=document.getElementById("stage");stage.innerHTML="";
+drawn.forEach((c,i)=>stage.appendChild(buildCard(c.id,c.rev,lbls.at(i))));
+const q=document.getElementById("q-in").value.trim()||(mode==="lost"?"尋找遺失物品":"日常指引");
+const effs=drawn.map(c=>getEff(c.id,c.rev));
+const p=effs.at(0);
+
+let box=document.getElementById("result-box");
+if(!box){box=el("div","");box.id="result-box";box.style.cssText="width:100%;max-width:540px;";stage.after(box);}
+box.style.display="block";
+box.innerHTML="";
+
+const panel=el("div","panel");
+const sec=el("div","sec");
+const h3=el("h3","");
+const para=el("p","");
+
+if(mode==="lost"){
+h3.textContent="🧭 失物方位與環境提示";
+const chance=p.s.includes("吉")?"吉象顯現，物品仍在附近，極有機會找回！":p.s.includes("凶")?"凶象提示物品可能被遮擋、移動或遺失較遠，需仔細排查。":"平象提示物品並未遺失，只是暫時被忽略或放在不顯眼處。";
+para.innerHTML="<b>尋找評估：</b>【"+p.n+"】（"+p.s+"）— "+chance+"<br><br>"+
+"• <b>近處／室內優先（下卦「"+p.dn.n+"」）：</b>朝<b>"+p.dn.d+"</b>尋找，留意"+p.dn.e+"。<br>"+
+"• <b>遠處／室外延伸（上卦「"+p.up.n+"」）：</b>若近處未見，往<b>"+p.up.d+"</b>尋找，留意"+p.up.e+"。";
+record="【易經塔羅・卜失物】\n物品："+q+"\n卦象："+p.n+"［"+p.s+"］\n近處方位："+p.dn.d+"（"+p.dn.e+"）\n遠處方位："+p.up.d+"（"+p.up.e+"）";
+}else{
+h3.textContent="📜 綜合解卦指引";
+let syn="<b>所問之事：</b>"+q+"<br><br>";
+if(mode==="single"){
+syn+="<b>【"+p.n+"】［"+p.s+"］</b><br>"+descGua(p);
+}else{
+syn+=effs.map((g,i)=>"<b>"+(i+1)+". "+lbls.at(i)+"：【"+g.n+"】［"+g.s+"］</b><br>"+descGua(g)).join("<br><br>");
+}
+para.innerHTML=syn;
+record="【易經塔羅占卜】\n問題："+q+"\n"+effs.map((g,i)=>lbls.at(i)+"："+g.n+"［"+g.s+"］— "+g.m).join("\n");
+}
+
+const cbtn=el("button","copy-btn","📋 複製占卜紀錄");
+cbtn.onclick=()=>{
+navigator.clipboard.writeText(record).then(()=>{const t=document.getElementById("toast");t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2000);});
+};
+sec.append(h3,para);
+panel.append(sec,cbtn);
+box.appendChild(panel);
+};
+(function(){
+const cv=document.createElement("canvas");cv.width=cv.height=512;const ctx=cv.getContext("2d");
+ctx.fillStyle="#F7F4EB";ctx.fillRect(0,0,512,512);ctx.strokeStyle="#C5A869";ctx.lineWidth=18;ctx.strokeRect(28,28,456,456);
+ctx.fillStyle="#B83B2A";ctx.font="bold 170px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("易",256,266);
+const url=cv.toDataURL("image/png");document.getElementById("apple-icon").href=url;
+const m={name:"易經塔羅",short_name:"易經塔羅",start_url:"./",display:"standalone",background_color:"#F7F4EB",theme_color:"#F7F4EB",icons:[{src:url,sizes:"512x512",type:"image/png"}]};
+document.getElementById("manifest-link").href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/json"}));
+})();
+</script>
+</body>
+</html>
